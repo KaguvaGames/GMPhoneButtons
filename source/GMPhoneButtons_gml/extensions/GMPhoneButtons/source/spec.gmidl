@@ -1,0 +1,240 @@
+[gml_api]
+module GMPhoneButtons;
+
+// GMPhoneButtons: the buttons around the screen as game input. Three groups, each started by itself:
+//   Media    the buttons of headphones and keyboards: play / pause, next, previous...     every platform
+//   Capture  volume buttons and the camera button, for taking pictures                    iOS (only while a camera runs), Android
+//   Pen      Apple Pencil squeeze and double tap, pen buttons, the pen over the screen    iPad, Android, browsers
+//
+// Flow: phone_buttons_set_callback(callback) -> phone_buttons_start(PhoneButtonGroup.Media) -> ... -> phone_buttons_stop(...).
+// Until a group is started its buttons keep doing what they always do. Functions that change something return a
+// PhoneButtonsError at once (Ok = 0); phone_buttons_last_error() has the words.
+//
+// The App Store refuses games that use the volume buttons or Camera Control for anything but taking pictures: see
+// docs/STORE_RULES.md.
+
+[global, bind = typed_gml]
+enum PhoneButtonsError : int32
+{
+    Ok = 0,
+    NotSupported = -1,       // this platform or device has no such button
+    InvalidArgument = -2,
+    Failed = -3              // phone_buttons_last_error has the system's words
+}
+
+[global, bind = typed_gml]
+enum PhoneButtonGroup : int32
+{
+    Media = 0,
+    Capture = 1,
+    Pen = 2
+}
+
+[global, bind = typed_gml]
+enum PhoneButton : int32
+{
+    // Media
+    PlayPause = 0,           // the button in the middle of most headphones
+    Play = 1,                // reported as PlayPause unless phone_buttons_set_merge_play(false)
+    Pause = 2,
+    Stop = 3,
+    Next = 4,
+    Previous = 5,
+    SeekForward = 6,
+    SeekBackward = 7,
+    // Capture
+    Capture = 8,             // iOS: volume down, Camera Control, the Action button. Android: volume down, a camera button
+    CaptureSecond = 9,       // volume up
+    // Pen
+    PenButton = 10,          // the button on the barrel (S Pen and others)
+    PenButton2 = 11,
+    PenEraser = 12,          // the pen is held with its eraser end down
+    PenDoubleTap = 13,       // Apple Pencil 2 and Pro
+    PenSqueeze = 14,         // Apple Pencil Pro
+    PenHover = 15,           // down = the pen came over the screen, up = it went away
+    // S Pen in the air, away from the screen. Off until the extension option is on: docs/S_PEN.md
+    PenAirClick = 16,
+    PenAirDoubleClick = 17,
+    PenAirLeft = 18,
+    PenAirRight = 19,
+    PenAirUp = 20,
+    PenAirDown = 21,
+    PenAirCircleRight = 22,  // clockwise
+    PenAirCircleLeft = 23
+}
+
+[global, bind = typed_gml]
+enum PhoneButtonPhase : int32
+{
+    Click = 0,               // a whole press: this button doesn't tell when it is let go
+    Down = 1,
+    Up = 2,
+    Cancelled = 3            // the press ended without an "up": the player left the app, or you stopped the group
+}
+
+[global, bind = typed_gml]
+enum PhoneButtonsAvailability : int32
+{
+    NotSupported = 0,        // never on this device
+    NotNow = 1,              // something is missing: no headphones are connected, no camera runs
+    Maybe = 2,               // it works if the player has one; the system doesn't tell (Apple Pencil on an iPad). Yes after the first press
+    Yes = 3
+}
+
+// What the player chose for the pen in the system's settings: phone_buttons_get_pen_action
+[global, bind = typed_gml]
+enum PhoneButtonsPenAction : int32
+{
+    Unknown = 0,             // not an iPad, or a choice that is newer than this extension
+    Ignore = 1,
+    SwitchEraser = 2,
+    SwitchPrevious = 3,
+    ShowColors = 4,
+    ShowInk = 5,
+    ShowPalette = 6,
+    RunShortcut = 7          // the system runs the player's shortcut
+}
+
+// The callback argument of phone_buttons_set_callback
+[global]
+class `[[PhoneButtonsEvent]]` prototype Object
+{
+    [field, type_hint = `PhoneButton`]
+    property button : gmval { get; set; }
+    [field, type_hint = `PhoneButtonPhase`]
+    property phase : gmval { get; set; }
+    // true for Click and Down: what most games want to know
+    [field] property pressed : bool { get; set; }
+    // When it happened, in ms: compare with phone_buttons_get_time(). More exact than the frame it arrives in
+    [field] property time : real { get; set; }
+    // The button as the system named it, before merging: "play", "volume down", "squeeze"... for a log
+    [field] property source : string { get; set; }
+}
+
+[global]
+class `[[PhoneButtonsInfo]]` prototype Object
+{
+    // Who does the work, for a log. "none" when the group doesn't exist here
+    [field] property media_backend : string { get; set; }
+    [field] property capture_backend : string { get; set; }
+    [field] property pen_backend : string { get; set; }
+    // Headphones or a headset are connected. Only iOS and Android tell
+    [field] property headphones : bool { get; set; }
+}
+
+// Where the pen is: phone_buttons_get_pen
+[global]
+class `[[PhoneButtonsPen]]` prototype Object
+{
+    // Over the screen or on it. Everything else is 0 when it isn't
+    [field] property present : bool { get; set; }
+    [field] property touching : bool { get; set; }
+    // Pixels of the game's window, as window_mouse_get_x and _y
+    [field] property x : real { get; set; }
+    [field] property y : real { get; set; }
+    // 0 = on the glass, 1 = as far as the screen feels it. 0 when the device doesn't tell
+    [field] property distance : real { get; set; }
+    [field] property pressure : real { get; set; }
+    // 0 = upright, 90 = lying on the screen
+    [field] property tilt : real { get; set; }
+    // Where the top of the pen points, as GameMaker's directions: 0 = right, 90 = up
+    [field] property direction : real { get; set; }
+    // Apple Pencil Pro: turned around its own axis, in degrees
+    [field] property roll : real { get; set; }
+}
+
+[global, bind = typed_gml]
+function phone_buttons_get_version() : string;
+
+// Why the last function that returned an error did so. "" after a success
+[global, bind = typed_gml]
+function phone_buttons_last_error() : string;
+
+[global, bind = typed_gml, type_hint = `PhoneButtonsInfo`]
+function phone_buttons_get_info() : gmval;
+
+// The device has this button and it would work: availability is Yes. Can be asked before phone_buttons_start
+[global, bind = typed_gml]
+function phone_buttons_is_available(button : int32) : bool;
+
+// A PhoneButtonsAvailability
+[global, bind = typed_gml]
+function phone_buttons_get_availability(button : int32) : int32;
+
+// callback(PhoneButtonsEvent), at the start of a later frame. Calling it again replaces the callback
+[global, bind = typed_gml]
+function phone_buttons_set_callback(callback : func);
+
+[global, bind = typed_gml]
+function phone_buttons_clear_callback();
+
+// Takes over the buttons of a PhoneButtonGroup. Ok too when it is on already
+[global, bind = typed_gml]
+function phone_buttons_start(group : int32) : int32;
+
+// Gives them back to the system
+[global, bind = typed_gml]
+function phone_buttons_stop(group : int32) : int32;
+
+[global, bind = typed_gml]
+function phone_buttons_is_started(group : int32) : bool;
+
+// Started, and the system really sends presses now. Browsers: after the player's first click. iOS Capture: while a camera runs
+[global, bind = typed_gml]
+function phone_buttons_is_ready(group : int32) : bool;
+
+// Whether a button is held. Always false for buttons that only click
+[global, bind = typed_gml]
+function phone_buttons_check(button : int32) : bool;
+
+// The clock of PhoneButtonsEvent.time, in ms
+[global, bind = typed_gml]
+function phone_buttons_get_time() : real;
+
+// true (the default): Play and Pause arrive as PlayPause. Many headphones send them in turns for one and the same button
+[global, bind = typed_gml]
+function phone_buttons_set_merge_play(merge : bool);
+
+// true: two quick presses of the middle button are Next, three are Previous, as iPhones always do. Every press then waits
+// 350 ms. Needs merging
+[global, bind = typed_gml]
+function phone_buttons_set_multi_click(multi : bool);
+
+// What the system shows where it lists music: lock screen, control centre, media keys' window. Default: the game's name
+[global, bind = typed_gml]
+function phone_buttons_set_media_info(title : string, artist : string) : int32;
+
+// The pen over or on the screen, while the Pen group is on
+[global, bind = typed_gml, type_hint = `PhoneButtonsPen`]
+function phone_buttons_get_pen() : gmval;
+
+// button: PenDoubleTap or PenSqueeze. A PhoneButtonsPenAction. Drawing games should do what the player chose
+[global, bind = typed_gml]
+function phone_buttons_get_pen_action(button : int32) : int32;
+
+// Stops every group, callback gone. Runs by itself when the game ends
+[global, bind = typed_gml]
+function phone_buttons_shutdown();
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tests without buttons, on any platform
+// ---------------------------------------------------------------------------------------------------------------------
+
+// true: a made-up device with every button takes the place of the real one until false. Stops every group
+[global, bind = typed_gml]
+function phone_buttons_test_device(on : bool) : int32;
+
+// The made-up device sends this, as the system would
+[global, bind = typed_gml]
+function phone_buttons_test_event(button : int32, phase : int32) : int32;
+
+[global, bind = typed_gml]
+function phone_buttons_test_set_availability(button : int32, availability : int32) : int32;
+
+// The made-up pen. distance 0 and pressure over 0 = it touches
+[global, bind = typed_gml]
+function phone_buttons_test_pen(present : bool, x : real, y : real, distance : real, pressure : real) : int32;
+
+// The player leaves the app
+[global, bind = typed_gml]
+function phone_buttons_test_leave() : int32;

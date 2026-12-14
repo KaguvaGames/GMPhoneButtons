@@ -1,0 +1,10 @@
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMPhoneButtons_gml/extensions/GMPhoneButtons/*.pdb
+source/GMPhoneButtons_gml/extensions/GMPhoneButtons/*.lib
+source/GMPhoneButtons_gml/extensions/GMPhoneButtons/*.exp
+.DS_Store
+_work/

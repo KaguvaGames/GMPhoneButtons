@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Samsung's settings show for each gesture -->
+<resources>
+    <string name="gmphonebuttons_air_click">Pen button</string>
+    <string name="gmphonebuttons_air_double_click">Pen button twice</string>
+    <string name="gmphonebuttons_air_left">Wave left</string>
+    <string name="gmphonebuttons_air_right">Wave right</string>
+    <string name="gmphonebuttons_air_up">Wave up</string>
+    <string name="gmphonebuttons_air_down">Wave down</string>
+    <string name="gmphonebuttons_air_circle_right">Circle to the right</string>
+    <string name="gmphonebuttons_air_circle_left">Circle to the left</string>
+</resources>

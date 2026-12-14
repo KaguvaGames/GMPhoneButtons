@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Samsung's air actions: docs/S_PEN.md. The keys are those of AIR_KEYS in GMPhoneButtonsInput.java -->
+<remote-actions version="1.2">
+    <action id="click" label="@string/gmphonebuttons_air_click" priority="1" trigger_key="PROG_RED">
+        <preference name="gesture" value="click" />
+    </action>
+    <action id="double_click" label="@string/gmphonebuttons_air_double_click" priority="2" trigger_key="PROG_GREEN">
+        <preference name="gesture" value="double_click" />
+    </action>
+    <action id="left" label="@string/gmphonebuttons_air_left" priority="3" trigger_key="PROG_YELLOW">
+        <preference name="gesture" value="swipe_left" />
+    </action>
+    <action id="right" label="@string/gmphonebuttons_air_right" priority="4" trigger_key="PROG_BLUE">
+        <preference name="gesture" value="swipe_right" />
+    </action>
+    <action id="up" label="@string/gmphonebuttons_air_up" priority="5" trigger_key="CHANNEL_UP">
+        <preference name="gesture" value="swipe_up" />
+    </action>
+    <action id="down" label="@string/gmphonebuttons_air_down" priority="6" trigger_key="CHANNEL_DOWN">
+        <preference name="gesture" value="swipe_down" />
+    </action>
+    <action id="circle_right" label="@string/gmphonebuttons_air_circle_right" priority="7" trigger_key="GUIDE">
+        <preference name="gesture" value="circle_cw" />
+    </action>
+    <action id="circle_left" label="@string/gmphonebuttons_air_circle_left" priority="8" trigger_key="DVR">
+        <preference name="gesture" value="circle_ccw" />
+    </action>
+</remote-actions>

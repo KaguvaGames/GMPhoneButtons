@@ -1,0 +1,47 @@
+{
+  "$GMProject":"v1",
+  "%Name":"GMPhoneButtons",
+  "AudioGroups":[
+    {"$GMAudioGroup":"v1","%Name":"audiogroup_default","exportDir":"","name":"audiogroup_default","resourceType":"GMAudioGroup","resourceVersion":"2.0","targets":-1,},
+  ],
+  "configs":{"children":[{"children":[],"name":"Autotest",},],"name":"Default",},
+  "defaultScriptType":0,
+  "Folders":[
+    {"$GMFolder":"","%Name":"ExtensionCore","folderPath":"folders/ExtensionCore.yy","name":"ExtensionCore","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"GMPhoneButtons","folderPath":"folders/GMPhoneButtons.yy","name":"GMPhoneButtons","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Demo","folderPath":"folders/Demo.yy","name":"Demo","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Objects","folderPath":"folders/Demo/Objects.yy","name":"Objects","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Rooms","folderPath":"folders/Demo/Rooms.yy","name":"Rooms","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"Scripts","folderPath":"folders/Demo/Scripts.yy","name":"Scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
+  ],
+  "ForcedPrefabProjectReferences":[],
+  "IncludedFiles":[
+
+  ],
+  "isEcma":false,
+  "LibraryEmitters":[],
+  "MetaData":{
+    "IDEVersion":"2024.14.4.222",
+  },
+  "name":"GMPhoneButtons",
+  "resources":[
+    {"id":{"name":"ExtensionCore","path":"extensions/ExtensionCore/ExtensionCore.yy",},},
+    {"id":{"name":"GMPhoneButtons","path":"extensions/GMPhoneButtons/GMPhoneButtons.yy",},},
+    {"id":{"name":"ExtensionCore_api","path":"scripts/ExtensionCore_api/ExtensionCore_api.yy",},},
+    {"id":{"name":"ExtensionCore_exports","path":"scripts/ExtensionCore_exports/ExtensionCore_exports.yy",},},
+    {"id":{"name":"GMPhoneButtons_API","path":"scripts/GMPhoneButtons_API/GMPhoneButtons_API.yy",},},
+    {"id":{"name":"scr_gpb_demo","path":"scripts/scr_gpb_demo/scr_gpb_demo.yy",},},
+    {"id":{"name":"scr_gpb_tests","path":"scripts/scr_gpb_tests/scr_gpb_tests.yy",},},
+    {"id":{"name":"obj_gpb_app","path":"objects/obj_gpb_app/obj_gpb_app.yy",},},
+    {"id":{"name":"rm_gpb_demo","path":"rooms/rm_gpb_demo/rm_gpb_demo.yy",},},
+  ],
+  "resourceType":"GMProject",
+  "resourceVersion":"2.0",
+  "RoomOrderNodes":[
+    {"roomId":{"name":"rm_gpb_demo","path":"rooms/rm_gpb_demo/rm_gpb_demo.yy",},},
+  ],
+  "templateType":"game",
+  "TextureGroups":[
+    {"$GMTextureGroup":"","%Name":"Default","autocrop":true,"border":2,"compressFormat":"bz2","customOptions":"","directory":"","groupParent":null,"isScaled":true,"loadType":"default","mipsToGenerate":0,"name":"Default","resourceType":"GMTextureGroup","resourceVersion":"2.0","targets":-1,},
+  ],
+}

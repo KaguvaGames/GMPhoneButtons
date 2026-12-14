@@ -1,0 +1,45 @@
+{
+  "timeout": 400000,
+  "pre": [],
+  "steps": [
+    {
+      "until": "shot tests ",
+      "timeout": 300000
+    },
+    {
+      "shot": "tests"
+    },
+    {
+      "until": "shot runner ",
+      "timeout": 60000
+    },
+    {
+      "shot": "runner"
+    },
+    {
+      "until": "shot birds ",
+      "timeout": 60000
+    },
+    {
+      "shot": "birds"
+    },
+    {
+      "until": "shot fireflies ",
+      "timeout": 60000
+    },
+    {
+      "shot": "fireflies"
+    },
+    {
+      "until": "shot buttons ",
+      "timeout": 60000
+    },
+    {
+      "shot": "buttons"
+    },
+    {
+      "until": "RESULT=",
+      "timeout": 60000
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "timeout": 400000,
+  "pre": [
+    {
+      "before": "keep_handlers.js"
+    }
+  ],
+  "steps": [
+    {
+      "until": "press now ",
+      "timeout": 300000
+    },
+    {
+      "click": [
+        600,
+        500
+      ]
+    },
+    {
+      "wait": 700
+    },
+    {
+      "cdp": [
+        "Input.dispatchMouseEvent",
+        {
+          "type": "mouseMoved",
+          "x": 300,
+          "y": 300,
+          "pointerType": "pen",
+          "buttons": 0,
+          "button": "none",
+          "force": 0,
+          "clickCount": 0
+        }
+      ]
+    },
+    {
+      "wait": 100
+    },
+    {
+      "cdp": [
+        "Input.dispatchMouseEvent",
+        {
+          "type": "mouseMoved",
+          "x": 340,
+          "y": 300,
+          "pointerType": "pen",
+          "buttons": 0,
+          "button": "none",
+          "force": 0,
+          "clickCount": 0
+        }
+      ]
+    },
+    {
+      "wait": 100
+    },
+    {
+      "cdp": [
+        "Input.dispatchMouseEvent",
+        {
+          "type": "mousePressed",
+          "x": 340,
+          "y": 300,
+          "pointerType": "pen",
+          "buttons": 2,
+          "button": "right",
+          "force": 0,
+          "clickCount": 1
+        }
+      ]
+    },
+    {
+      "wait": 200
+    },
+    {
+      "cdp": [
+        "Input.dispatchMouseEvent",
+        {
+          "type": "mouseReleased",
+          "x": 340,
+          "y": 300,
+          "pointerType": "pen",
+          "buttons": 0,
+          "button": "right",
+          "force": 0,
+          "clickCount": 1
+        }
+      ]
+    },
+    {
+      "wait": 300
+    },
+    {
+      "eval": "window.__media['pause']({action:'pause'}), 'pause, sound ' + navigator.mediaSession.playbackState"
+    },
+    {
+      "wait": 700
+    },
+    {
+      "eval": "window.__media['nexttrack']({action:'nexttrack'}), 'nexttrack, sound ' + navigator.mediaSession.playbackState"
+    },
+    {
+      "wait": 700
+    },
+    {
+      "eval": "window.__media['previoustrack']({action:'previoustrack'}), 'previoustrack, sound ' + navigator.mediaSession.playbackState"
+    },
+    {
+      "until": "RESULT=",
+      "timeout": 120000
+    }
+  ]
+}
