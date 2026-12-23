@@ -4,6 +4,9 @@
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import <TargetConditionals.h>
+#if TARGET_OS_IPHONE
+#import <UIKit/UIKit.h>
+#endif
 
 namespace gpb {
 namespace {
@@ -24,6 +27,9 @@ NSData* silence() {
         {{'R', 'I', 'F', 'F'}, 36 + bytes, {'W', 'A', 'V', 'E', 'f', 'm', 't', ' '}, 16, 1, 1, rate, rate * 2, 2, 16, {'d', 'a', 't', 'a'}, bytes};
     NSMutableData* d = [NSMutableData dataWithBytes:&h length:44];
     [d increaseLengthBy:bytes];
+    // not exact zeros: +-1 of 32767 (-90 dB, nobody hears it), so iOS sees a sound that really plays
+    int16_t* pcm = (int16_t*)((uint8_t*)d.mutableBytes + 44);
+    for (uint32_t i = 0; i < rate; i++) pcm[i] = (i & 1) ? 1 : -1;
     return d;
 }
 #endif
@@ -40,9 +46,35 @@ NSString* app_name() {
 void show() {
     NSString* t = g_title.length ? g_title : app_name();
     MPNowPlayingInfoCenter* c = MPNowPlayingInfoCenter.defaultCenter;
-    c.nowPlayingInfo = @{MPMediaItemPropertyTitle: t, MPMediaItemPropertyArtist: g_artist, MPNowPlayingInfoPropertyPlaybackRate: @1.0, MPNowPlayingInfoPropertyIsLiveStream: @YES};
+    c.nowPlayingInfo = @{MPMediaItemPropertyTitle: t, MPMediaItemPropertyArtist: g_artist, MPNowPlayingInfoPropertyPlaybackRate: @1.0,
+        // an item with a length: Control Center then shows play/pause (for a live stream it shows stop)
+        MPMediaItemPropertyPlaybackDuration: @3600.0, MPNowPlayingInfoPropertyElapsedPlaybackTime: @0.0, MPNowPlayingInfoPropertyIsLiveStream: @NO};
     if (@available(macOS 10.12.2, iOS 13.0, *)) c.playbackState = MPNowPlayingPlaybackStatePlaying;
 }
+#if TARGET_OS_IPHONE
+// The game's runner sets Playback + MixWithOthers at launch, and may set it again: then iOS gives Now Playing (Control Center,
+// headphones) to no one. While the group is on, the session is put back to Playback without mixing.
+bool own_session(const char* why) {
+    AVAudioSession* s = AVAudioSession.sharedInstance;
+    const bool right = [s.category isEqualToString:AVAudioSessionCategoryPlayback] && (s.categoryOptions & AVAudioSessionCategoryOptionMixWithOthers) == 0;
+    if (!right) {
+        NSLog(@"GMPhoneButtons: sound session was %@ options %lu (%s): set to Playback, no mixing", s.category, (unsigned long)s.categoryOptions, why);
+        [s setCategory:AVAudioSessionCategoryPlayback withOptions:0 error:nil];
+    }
+    [s setActive:YES error:nil];
+    return right;
+}
+void report(int left) {
+    if (!g_on || left <= 0) return;
+    AVAudioSession* s = AVAudioSession.sharedInstance;
+    own_session("check");
+    NSLog(@"GMPhoneButtons: media check: %@ options %lu, silence playing %d at %.1f s, other audio %d, now playing \"%@\"",
+          s.category, (unsigned long)s.categoryOptions, g_silence.playing ? 1 : 0, g_silence.currentTime, s.isOtherAudioPlaying ? 1 : 0,
+          MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo[MPMediaItemPropertyTitle]);
+    if (!g_silence.playing) [g_silence play];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ report(left - 1); });
+}
+#endif
 void listen(MPRemoteCommand* c, int button) {
     c.enabled = YES;
     id target = [c addTargetWithHandler:^MPRemoteCommandHandlerStatus(MPRemoteCommandEvent* e) {
@@ -90,6 +122,10 @@ Result apple_media_start() {
         listen(c.seekForwardCommand, SeekForward);
         listen(c.seekBackwardCommand, SeekBackward);
         show();
+#if TARGET_OS_IPHONE
+        [UIApplication.sharedApplication beginReceivingRemoteControlEvents];
+        report(8); // the state for the next 16 s, and the session put back if something changed it
+#endif
     });
     return r;
 }
@@ -110,6 +146,7 @@ void apple_media_stop() {
         g_interruption = nil;
         [g_silence stop];
         g_silence = nil;
+        [UIApplication.sharedApplication endReceivingRemoteControlEvents];
         // the game's own sound goes on as it was
         [AVAudioSession.sharedInstance setCategory:g_category withOptions:g_options error:nil];
 #endif
@@ -135,7 +172,7 @@ void apple_media_pause(bool away) {
 #if TARGET_OS_IPHONE
     if (!g_on) return;
     if (away) { [g_silence pause]; return; }
-    [AVAudioSession.sharedInstance setActive:YES error:nil];
+    own_session("back in front");
     [g_silence play];
     show();
 #else

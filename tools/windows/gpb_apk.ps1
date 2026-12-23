@@ -1,7 +1,8 @@
-param([string]$Out = "D:\gmphonebuttons_build\android", [switch]$Autotest, [switch]$Real)
+param([string]$Out = "D:\gmphonebuttons_build\android", [switch]$Autotest, [switch]$Real, [switch]$Hand)
 # Builds the GMPhoneButtons demo APK on this laptop, from a COPY of the project (never the repo folder).
 #   powershell -ExecutionPolicy Bypass -File tools\windows\gpb_apk.ps1
 # -Autotest: it tests itself and writes to logcat. -Real: it also waits for presses (tools/mac/gpb_emu_real.sh).
+# -Hand: after its self-test it waits up to 5 minutes for a person to press volume down and volume up (headphones too, if any).
 # Output: <Out>\gmphonebuttons-demo-debugkey-<yyyyMMdd-HHmm>-<commit>.apk, a release build signed with Android's
 # debug key (install it with: adb install -r <apk>).
 # Toolchain (same as PO_1's tools/build_android.ps1): D:\Android\jdk17, D:\Android\sdk, and D:\Android\gm_user, a
@@ -32,7 +33,7 @@ foreach ($l in 'arm64-v8a', 'x86_64') {
 $opt = "$src\options\android\options_android.yy"
 [IO.File]::WriteAllText($opt, [IO.File]::ReadAllText($opt).Replace('"option_android_arch_x86_64":false', '"option_android_arch_x86_64":true'))
 $kind = 'demo'
-if ($Autotest -or $Real) {
+if ($Autotest -or $Real -or $Hand) {
     $kind = 'autotest'
     $s = "$src\scripts\scr_gpb_demo\scr_gpb_demo.gml"
     [IO.File]::WriteAllText($s, [IO.File]::ReadAllText($s).Replace('DEMO_AUTOTEST false', 'DEMO_AUTOTEST true'))
@@ -41,6 +42,11 @@ if ($Real) {
     $kind = 'real'
     $s = "$src\scripts\scr_gpb_tests\scr_gpb_tests.gml"
     [IO.File]::WriteAllText($s, [IO.File]::ReadAllText($s).Replace('if (gt_wants("realbuttons"))', 'if (true)').Replace('if (gt_wants("pen"))', 'if (false)'))
+}
+if ($Hand) {
+    $kind = 'hand'
+    $s = "$src\scripts\scr_gpb_tests\scr_gpb_tests.gml"
+    [IO.File]::WriteAllText($s, [IO.File]::ReadAllText($s).Replace('if (gt_wants("byhand"))', 'if (true)'))
 }
 $pkg = "com.kaguva.gmphonebuttons"
 

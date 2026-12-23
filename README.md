@@ -3,9 +3,9 @@
 The buttons around the screen as game input for GameMaker: headphone and media buttons, volume and camera buttons, Apple Pencil
 squeezes and double taps, pen buttons, and the pen that hovers over the glass. Functions start with **`phone_buttons_`**.
 
-## State (2026-12-13)
+## State (2026-12-23)
 
-| Platform | Autotest | Real presses, sent by the system |
+| Platform | Autotest | Real presses |
 |---|---|---|
 | Windows | 354 of 354, with them | Windows' media control: play / pause, next, previous |
 | Linux | 354 of 354, with them | D-Bus calls, as the desktop makes them. No keyboard key was pressed |
@@ -13,9 +13,19 @@ squeezes and double taps, pen buttons, and the pen that hovers over the glass. F
 | Browser (Edge) | 330 of 330; 339 of 339 with them | a pen as the browser's input; the Media Session handlers called by the test |
 | Android 15 emulator | 336 of 336, with them | media keys, volume down, a pen over the screen: all heard |
 | iOS simulator | iPhone 344 of 344, iPad 330 of 330 | none |
-| iPhone | the app is built (iOS 15), **not run yet** | |
+| Pixel 9 | 347 of 347 with the by-hand part | **a person pressed volume down and volume up: both heard** (2026-12-23) |
+| iPhone 13 | 350 of 351 with the by-hand part | **a person pressed Control Center's player buttons: next, previous and the middle button all reached the app**; volume without a camera correctly did not come (2026-12-23) |
 
-**Nobody has tried it with real hardware yet:** no headphones, no Apple Pencil, no S Pen, no Camera Control, no volume button of an iPhone.
+The iPhone's one failure was the test, not a lost press. The Now Playing item was a live stream, so Control Center showed a *stop*
+button where the test waited for *play / pause*. Since then the item has a length (Control Center shows play / pause) and the test
+takes stop, play or pause as the middle button too. **A run on the iPhone to confirm that is still to come.**
+To make Control Center show the app at all, the extension keeps the sound session at Playback *without* MixWithOthers while media
+buttons are on: GameMaker's iOS runner sets MixWithOthers at launch, and iOS gives Control Center to no app whose sound mixes.
+
+The by-hand test is built with `tools/windows/gpb_apk.ps1 -Hand` (Android). For iOS, the copy's `if (gt_wants("byhand"))` line in
+`scr_gpb_tests` is set to `if (true)`. It waits up to 5 minutes, shows the steps big, and flashes each press as it comes.
+
+Not tried with real hardware yet: headphones, Apple Pencil, S Pen, Camera Control, the iPhone's volume buttons with a camera on.
 [TESTING.md](TESTING.md) has the list for that. S Pen air actions are built in (the app's manifest is checked), but were never received.
 
 ## Quick start

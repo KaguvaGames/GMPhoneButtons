@@ -3,12 +3,13 @@
 
 function gt_start()
 {
-    global.gt_state = { passed: 0, failed: 0, lines: [], part: "", index: -1, frames: 0, done: false, before: 0, bad: 0, time: 0, wait: undefined, parts: [], s: {}, events: [] };
+    global.gt_state = { passed: 0, failed: 0, lines: [], part: "", index: -1, frames: 0, done: false, before: 0, bad: 0, time: 0, wait: undefined, parts: [], s: {}, events: [], limit: 60000 };
     array_push(global.gt_state.parts, ["the real device", gt_real], ["start and stop", gt_groups], ["wrong arguments", gt_arguments], ["every button", gt_every], ["not started", gt_silent],
         ["holding", gt_hold], ["echo", gt_echo], ["play and pause are one", gt_merge], ["double and triple click", gt_multi], ["clicks far apart", gt_multi_slow], ["multi click off", gt_multi_off],
         ["leaving the app", gt_leave], ["stopping while held", gt_stop_held], ["availability", gt_availability], ["pen", gt_pen], ["pen lands", gt_pen_lands], ["pen button and the pen goes", gt_pen_button],
         ["times", gt_times], ["callback", gt_callback], ["real groups", gt_real_groups], ["shutdown", gt_shutdown]);
     if (gt_wants("realbuttons")) array_push(global.gt_state.parts, ["real presses", gt_real_presses]);
+    if (gt_wants("byhand")) array_push(global.gt_state.parts, ["pressed by a person", gt_by_hand]);
 }
 function gt_wants(_word)
 {
@@ -27,7 +28,7 @@ function gt_step()
         var _w = _t.wait;
         if (!_w())
         {
-            if (get_timer() - _t.time < 60000000) return;
+            if (get_timer() - _t.time < _t.limit * 1000) return;
             gt_ok(false, "this never ended");
         }
         _t.wait = undefined;
@@ -41,6 +42,7 @@ function gt_step()
         return;
     }
     _t.part = _t.parts[_t.index][0];
+    _t.limit = 60000; // ms; a part may give itself longer
     _t.before = _t.passed + _t.failed;
     _t.bad = _t.failed;
     _t.time = get_timer();
@@ -519,6 +521,63 @@ function gt_real_presses()
         gt_ok(phone_buttons_is_ready(PhoneButtonGroup.Media), "media is ready");
         for (var _b = 0; _b < 8; _b++) if (_seen[_b] > 0) gt_ok(phone_buttons_get_availability(_b) >= PhoneButtonsAvailability.Maybe, $"button {_b} was pressed, so it is there");
         if (gt_wants("pen")) gt_ok(_seen[PhoneButton.PenHover] == 1 && _seen[PhoneButton.PenButton] == 1, "a pen came, and its button");
+        for (var _g = 0; _g < 3; _g++) phone_buttons_stop(_g);
+        return true;
+    };
+}
+
+/// A person presses real buttons (phones). Android: volume down, then volume up. iPhone: play / pause, next and previous in Control
+/// Center, then volume down once, which must NOT arrive (no camera runs). Headphones may be pressed too: whatever comes is logged.
+function gt_by_hand()
+{
+    var _s = global.gt_state.s;
+    phone_buttons_test_device(false);
+    gt_listen();
+    gt_code(phone_buttons_start(PhoneButtonGroup.Media), PhoneButtonsError.Ok, "start media");
+    phone_buttons_start(PhoneButtonGroup.Capture);
+    phone_buttons_start(PhoneButtonGroup.Pen);
+    _s.ios = os_type == os_ios;
+    _s.need = _s.ios ? [PhoneButton.PlayPause, PhoneButton.Next, PhoneButton.Previous] : [PhoneButton.Capture, PhoneButton.CaptureSecond];
+    _s.since = get_timer();
+    _s.done_at = -1;
+    _s.told = 0;
+    global.gt_state.limit = 330000; // 5 minutes for the person, and what comes after
+    gt_log(_s.ios ? "  press now: open Control Center, press play, next, previous; close it; then volume down once"
+                  : "  press now: volume down, then volume up (headphone buttons too, if any)");
+    // big on the screen (obj_gpb_app's Draw GUI): the steps, and what came so far
+    _s.steps = _s.ios ? ["1. Open Control Center (swipe down from the top right)", "2. In its GMPhoneButtons player: play, next, previous", "3. Close Control Center", "4. Press volume DOWN once (it must not count)"]
+                      : ["1. Press volume DOWN once", "2. Press volume UP once", "(headphones? press their middle button too)"];
+    _s.got = [];
+    _s.flash = "";
+    _s.flash_at = -1;
+    return function()
+    {
+        var _s = global.gt_state.s, _e = global.gt_state.events, _seen = array_create(24, 0), _all = true;
+        // each press in the log the moment it comes, so a cut-off run still says what arrived
+        for (; _s.told < array_length(_e); _s.told++)
+        {
+            gt_log($"  came: {demo_names()[_e[_s.told].button]}/{_e[_s.told].phase}({_e[_s.told].source}) after {round((get_timer() - _s.since) / 1000)} ms");
+            if (_e[_s.told].pressed) { _s.flash = _e[_s.told].source != "" ? _e[_s.told].source : demo_names()[_e[_s.told].button]; _s.flash_at = get_timer(); } // big on the screen at once
+        }
+        for (var _i = 0; _i < array_length(_e); _i++) if (_e[_i].pressed) _seen[_e[_i].button]++;
+        // Control Center's middle button is play/pause, play, pause or stop: iOS picks one by what the player looks like (stop for an item with no length)
+        var _middle = _seen[PhoneButton.PlayPause] + _seen[PhoneButton.Play] + _seen[PhoneButton.Pause] + _seen[PhoneButton.Stop];
+        for (var _i = 0; _i < array_length(_s.need); _i++) if ((_s.need[_i] == PhoneButton.PlayPause ? _middle : _seen[_s.need[_i]]) == 0) _all = false;
+        if (_all && _s.done_at < 0) _s.done_at = get_timer();
+        _s.got = [];
+        for (var _i = 0; _i < array_length(_s.need); _i++) array_push(_s.got, [_s.ios ? demo_names()[_s.need[_i]] : (_i == 0 ? "volume down" : "volume up"), (_s.need[_i] == PhoneButton.PlayPause ? _middle : _seen[_s.need[_i]]) > 0]);
+        // up to 5 minutes for the person; the end 10 s after the last needed press (on the iPhone: room for the volume press that must not count)
+        if (get_timer() - _s.since < 300000000 && (_s.done_at < 0 || get_timer() - _s.done_at < 10000000)) return false;
+        var _text = "";
+        for (var _i = 0; _i < array_length(_e); _i++) _text += $"{demo_names()[_e[_i].button]}/{_e[_i].phase}({_e[_i].source}) ";
+        gt_log("  heard: " + (_text == "" ? "nothing" : _text));
+        for (var _i = 0; _i < array_length(_s.need); _i++) gt_ok((_s.need[_i] == PhoneButton.PlayPause ? _middle : _seen[_s.need[_i]]) > 0, $"never heard {demo_names()[_s.need[_i]]}");
+        for (var _b = 0; _b < 16; _b++) if (_seen[_b] > 0) gt_ok(phone_buttons_get_availability(_b) >= PhoneButtonsAvailability.Maybe, $"{demo_names()[_b]} was pressed, so it is there: {phone_buttons_get_availability(_b)}");
+        if (_s.ios)
+        {
+            gt_same(_seen[PhoneButton.Capture] + _seen[PhoneButton.CaptureSecond], 0, "volume without a camera (must not come)");
+            gt_same(phone_buttons_get_availability(PhoneButton.Capture), PhoneButtonsAvailability.NotNow, "volume down without a camera");
+        }
         for (var _g = 0; _g < 3; _g++) phone_buttons_stop(_g);
         return true;
     };
