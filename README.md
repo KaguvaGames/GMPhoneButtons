@@ -14,11 +14,11 @@ squeezes and double taps, pen buttons, and the pen that hovers over the glass. F
 | Android 15 emulator | 336 of 336, with them | media keys, volume down, a pen over the screen: all heard |
 | iOS simulator | iPhone 344 of 344, iPad 330 of 330 | none |
 | Pixel 9 | 347 of 347 with the by-hand part | **a person pressed volume down and volume up: both heard** (2026-12-23) |
-| iPhone 13 | 350 of 351 with the by-hand part | **a person pressed Control Center's player buttons: next, previous and the middle button all reached the app**; volume without a camera correctly did not come (2026-12-23) |
+| iPhone 13 | 351 of 351 with the by-hand part | **a person pressed Control Center's player buttons: play / pause, next and previous all reached the app**; volume without a camera correctly did not come (2026-12-23) |
 
-The iPhone's one failure was the test, not a lost press. The Now Playing item was a live stream, so Control Center showed a *stop*
-button where the test waited for *play / pause*. Since then the item has a length (Control Center shows play / pause) and the test
-takes stop, play or pause as the middle button too. **A run on the iPhone to confirm that is still to come.**
+The first iPhone run (350 of 351) got every press too, but the Now Playing item was a live stream, so Control Center showed a
+*stop* button where the test waited for *play / pause*. The item now has a length and the test also takes stop, play or pause as
+the middle button; the confirming run gave play / pause.
 To make Control Center show the app at all, the extension keeps the sound session at Playback *without* MixWithOthers while media
 buttons are on: GameMaker's iOS runner sets MixWithOthers at launch, and iOS gives Control Center to no app whose sound mixes.
 
