@@ -3,6 +3,19 @@
 The buttons around the screen as game input for GameMaker: headphone and media buttons, volume and camera buttons, Apple Pencil
 squeezes and double taps, pen buttons, and the pen that hovers over the glass. Functions start with **`phone_buttons_`**.
 
+## When to use it
+
+**A good choice for:**
+
+- Games played with headphone buttons while the phone's screen matters little, such as lane changes in a runner.
+- Drawing or aiming with a pen that floats above the screen, or with the buttons on the pen.
+
+**Better with something else:**
+
+- Volume buttons to jump or shoot on iPhone: Apple refuses such games, so use touch controls.
+- Rhythm games: Bluetooth headphone buttons arrive 100 to 300 ms late, so use the screen.
+- Games where players listen to their own music: on phones it stops while the headphone buttons belong to the game.
+
 ## State (2026-12-23)
 
 | Platform | Autotest | Real presses |
